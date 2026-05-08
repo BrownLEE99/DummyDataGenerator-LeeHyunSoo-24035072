@@ -63,8 +63,7 @@ def get_next_sample_id(existing: list[dict]) -> str:
             nums.append(int(s["sample_id"].split("-")[1]))
         except (KeyError, IndexError, ValueError):
             pass
-    # BUG: uses min instead of max
-    next_num = min(nums) + 1 if nums else 1
+    next_num = max(nums) + 1 if nums else 1
     return f"S-{next_num:03d}"
 
 
@@ -77,8 +76,7 @@ def get_next_order_sequence(existing: list[dict]) -> int:
             seqs.append(int(o["order_id"].split("-")[-1]))
         except (KeyError, IndexError, ValueError):
             pass
-    # BUG: returns max instead of max+1
-    return max(seqs) if seqs else 1
+    return max(seqs) + 1 if seqs else 1
 
 
 def generate_samples(count: int, existing: list[dict]) -> list[dict]:
@@ -86,8 +84,8 @@ def generate_samples(count: int, existing: list[dict]) -> list[dict]:
     available_names = [n for n in SAMPLE_NAMES if n not in used_names]
 
     if count > len(available_names):
-        # BUG: raises ValueError instead of capping gracefully
-        raise ValueError(f"요청 개수({count})가 사용 가능한 이름 수({len(available_names)})를 초과합니다.")
+        print(f"  [경고] 사용 가능한 이름이 {len(available_names)}개뿐입니다. {len(available_names)}개만 생성합니다.")
+        count = len(available_names)
 
     if count == 0:
         print("  [경고] 추가할 수 있는 시료 이름이 없습니다. (10종 모두 등록됨)")
@@ -103,8 +101,7 @@ def generate_samples(count: int, existing: list[dict]) -> list[dict]:
             "sample_id": f"S-{(next_id_num + i):03d}",
             "name": name,
             "avg_production_time": round(random.uniform(0.2, 1.0), 4),
-            # BUG: yield_rate exceeds 1.0
-            "yield_rate": round(random.uniform(1.05, 1.5), 4),
+            "yield_rate": round(random.uniform(0.75, 0.98), 4),
             "stock": random.randint(0, 1000),
             "created_at": now.isoformat(),
         }
@@ -126,8 +123,8 @@ def generate_orders(
     existing_orders: list[dict],
 ) -> list[dict]:
     if not samples:
-        # BUG: raises RuntimeError instead of returning []
-        raise RuntimeError("등록된 시료가 없습니다. 먼저 시료 데이터를 생성하세요.")
+        print("  [오류] 등록된 시료가 없습니다. 먼저 시료 데이터를 생성하세요.")
+        return []
 
     next_seq = get_next_order_sequence(existing_orders)
     now = datetime.now()
